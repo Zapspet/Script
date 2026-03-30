@@ -1,0 +1,57 @@
+-- Chargement de la bibliothèque Rayfield
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Création de la fenêtre principale
+local Window = Rayfield:CreateWindow({
+   Name = "⚡ Alpha Hub | V1.0",
+   LoadingTitle = "Initialisation du Loader...",
+   LoadingSubtitle = "Bienvenue, " .. game.Players.LocalPlayer.Name,
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "AlphaHubConfigs",
+      FileName = "UserConfig"
+   }
+})
+
+-- Création d'un onglet
+local MainTab = Window:CreateTab("🏠 Accueil", 4483362458)
+
+-- Ajout d'une section
+MainTab:CreateSection("Fonctions de Base")
+
+-- Bouton de test
+MainTab:CreateButton({
+   Name = "Full Bright (Lumière)",
+   Callback = function()
+       game:GetService("Lighting").Brightness = 2
+       game:GetService("Lighting").ClockTime = 14
+       game:GetService("Lighting").GlobalShadows = false
+       
+       Rayfield:Notify({
+          Title = "Activé",
+          Content = "La luminosité a été ajustée !",
+          Duration = 3,
+          Image = 4483362458,
+       })
+   end,
+})
+
+-- Slider pour la vitesse
+MainTab:CreateSlider({
+   Name = "Vitesse de marche (Speed)",
+   Range = {16, 250},
+   Increment = 1,
+   Suffix = " studs",
+   CurrentValue = 16,
+   Callback = function(Value)
+       game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = Value
+   end,
+})
+
+-- Message de fin de chargement
+Rayfield:Notify({
+   Title = "Menu Chargé",
+   Content = "Bon jeu avec Alpha Hub !",
+   Duration = 5,
+   Image = 4483362458,
+})
