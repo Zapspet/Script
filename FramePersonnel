@@ -1,0 +1,363 @@
+-- Services requis
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- 1. ScreenGui Principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ModernHubGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+-- 2. Bouton d'ouverture/fermeture (Toggle Button)
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Name = "ToggleButton"
+ToggleButton.Size = UDim2.new(0, 110, 0, 35)
+ToggleButton.Position = UDim2.new(0, 20, 0, 20)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+ToggleButton.TextColor3 = Color3.fromRGB(220, 220, 220)
+ToggleButton.Text = "Menu [Fermé]"
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 13
+ToggleButton.Parent = ScreenGui
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 6)
+ToggleCorner.Parent = ToggleButton
+
+local ToggleStroke = Instance.new("UIStroke")
+ToggleStroke.Color = Color3.fromRGB(50, 50, 60)
+ToggleStroke.Thickness = 1
+ToggleStroke.Parent = ToggleButton
+
+-- 3. Fenêtre Principale (MainFrame)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 520, 0, 360)
+MainFrame.Position = UDim2.new(0.5, -260, 0.5, -180)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 8)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(45, 45, 55)
+MainStroke.Thickness = 1
+MainStroke.Parent = MainFrame
+
+-- 4. Barre de Titre (TitleBar)
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Size = UDim2.new(1, 0, 0, 40)
+TitleBar.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = TitleBar
+
+local TitleCover = Instance.new("Frame")
+TitleCover.Size = UDim2.new(1, 0, 0, 10)
+TitleCover.Position = UDim2.new(0, 0, 1, -10)
+TitleCover.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+TitleCover.BorderSizePixel = 0
+TitleCover.Parent = TitleBar
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -20, 1, 0)
+TitleText.Position = UDim2.new(0, 15, 0, 0)
+TitleText.BackgroundTransparency = 1
+TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleText.Text = "Mon Script Hub"
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextSize = 14
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Parent = TitleBar
+
+local Divider = Instance.new("Frame")
+Divider.Size = UDim2.new(1, 0, 0, 1)
+Divider.Position = UDim2.new(0, 0, 0, 40)
+Divider.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+Divider.BorderSizePixel = 0
+Divider.Parent = MainFrame
+
+-- 5. Panneau Latéral des Onglets
+local TabHolder = Instance.new("ScrollingFrame")
+TabHolder.Name = "TabHolder"
+TabHolder.Size = UDim2.new(0, 130, 1, -41)
+TabHolder.Position = UDim2.new(0, 0, 0, 41)
+TabHolder.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+TabHolder.BorderSizePixel = 0
+TabHolder.ScrollBarThickness = 2
+TabHolder.Parent = MainFrame
+
+local TabHolderLayout = Instance.new("UIListLayout")
+TabHolderLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabHolderLayout.Padding = UDim.new(0, 4)
+TabHolderLayout.Parent = TabHolder
+
+local TabHolderPadding = Instance.new("UIPadding")
+TabHolderPadding.PaddingTop = UDim.new(0, 8)
+TabHolderPadding.PaddingLeft = UDim.new(0, 6)
+TabHolderPadding.PaddingRight = UDim.new(0, 6)
+TabHolderPadding.Parent = TabHolder
+
+-- 6. Conteneur des Contenus d'Onglets
+local ContentHolder = Instance.new("Frame")
+ContentHolder.Name = "ContentHolder"
+ContentHolder.Size = UDim2.new(1, -135, 1, -45)
+ContentHolder.Position = UDim2.new(0, 133, 0, 43)
+ContentHolder.BackgroundTransparency = 1
+ContentHolder.Parent = MainFrame
+
+-- GESTION DRAG & DROP + FERMETURE
+local isOpen = false
+ToggleButton.MouseButton1Click:Connect(function()
+    isOpen = not isOpen
+    MainFrame.Visible = isOpen
+    ToggleButton.Text = isOpen and "Menu [Ouvert]" or "Menu [Fermé]"
+end)
+
+local dragging = false
+local mousePos, framePos
+
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        mousePos = input.Position
+        framePos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - mousePos
+        MainFrame.Position = UDim2.new(
+            framePos.X.Scale,
+            framePos.X.Offset + delta.X,
+            framePos.Y.Scale,
+            framePos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- MOTEUR D'INTERFACE (LIBRAIRIE)
+local Tabs = {}
+local Library = {}
+
+function Library:AddTab(tabName)
+    local TabButton = Instance.new("TextButton")
+    TabButton.Size = UDim2.new(1, 0, 0, 32)
+    TabButton.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+    TabButton.BackgroundTransparency = 1
+    TabButton.Text = tabName
+    TabButton.TextColor3 = Color3.fromRGB(150, 150, 160)
+    TabButton.Font = Enum.Font.GothamMedium
+    TabButton.TextSize = 13
+    TabButton.Parent = TabHolder
+
+    local TabCorner = Instance.new("UICorner")
+    TabCorner.CornerRadius = UDim.new(0, 6)
+    TabCorner.Parent = TabButton
+
+    local TabContent = Instance.new("ScrollingFrame")
+    TabContent.Name = tabName .. "_Content"
+    TabContent.Size = UDim2.new(1, 0, 1, 0)
+    TabContent.BackgroundTransparency = 1
+    TabContent.BorderSizePixel = 0
+    TabContent.ScrollBarThickness = 4
+    TabContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    TabContent.CanvasSize = UDim2.new(0, 0, 0, 0)
+    TabContent.Visible = false
+    TabContent.Parent = ContentHolder
+
+    local ContentLayout = Instance.new("UIListLayout")
+    ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    ContentLayout.Padding = UDim.new(0, 8)
+    ContentLayout.Parent = TabContent
+
+    local ContentPadding = Instance.new("UIPadding")
+    ContentPadding.PaddingRight = UDim.new(0, 8)
+    ContentPadding.Parent = TabContent
+
+    local function Select()
+        for _, tab in ipairs(Tabs) do
+            tab.Content.Visible = false
+            TweenService:Create(tab.Button, TweenInfo.new(0.2), {
+                BackgroundTransparency = 1,
+                TextColor3 = Color3.fromRGB(150, 150, 160)
+            }):Play()
+        end
+        TabContent.Visible = true
+        TweenService:Create(TabButton, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0,
+            TextColor3 = Color3.fromRGB(255, 255, 255)
+        }):Play()
+    end
+
+    TabButton.MouseButton1Click:Connect(Select)
+
+    table.insert(Tabs, {Button = TabButton, Content = TabContent})
+
+    if #Tabs == 1 then
+        Select()
+    end
+
+    local TabMethods = {}
+
+    -- SECTION
+    function TabMethods:AddSection(sectionTitle)
+        local SectionFrame = Instance.new("Frame")
+        SectionFrame.Size = UDim2.new(1, 0, 0, 24)
+        SectionFrame.BackgroundTransparency = 1
+        SectionFrame.Parent = TabContent
+
+        local Label = Instance.new("TextLabel")
+        Label.Size = UDim2.new(1, 0, 1, 0)
+        Label.BackgroundTransparency = 1
+        Label.Text = string.upper(sectionTitle)
+        Label.TextColor3 = Color3.fromRGB(120, 120, 140)
+        Label.Font = Enum.Font.GothamBold
+        Label.TextSize = 11
+        Label.TextXAlignment = Enum.TextXAlignment.Left
+        Label.Parent = SectionFrame
+    end
+
+    -- BOUTON
+    function TabMethods:AddButton(btnText, callback)
+        callback = callback or function() end
+
+        local Button = Instance.new("TextButton")
+        Button.Size = UDim2.new(1, 0, 0, 34)
+        Button.BackgroundColor3 = Color3.fromRGB(32, 32, 40)
+        Button.Text = btnText
+        Button.TextColor3 = Color3.fromRGB(230, 230, 240)
+        Button.Font = Enum.Font.GothamMedium
+        Button.TextSize = 13
+        Button.Parent = TabContent
+
+        local BtnCorner = Instance.new("UICorner")
+        BtnCorner.CornerRadius = UDim.new(0, 6)
+        BtnCorner.Parent = Button
+
+        local BtnStroke = Instance.new("UIStroke")
+        BtnStroke.Color = Color3.fromRGB(45, 45, 55)
+        BtnStroke.Thickness = 1
+        BtnStroke.Parent = Button
+
+        Button.MouseButton1Click:Connect(function()
+            TweenService:Create(Button, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(45, 45, 60)}):Play()
+            task.wait(0.1)
+            TweenService:Create(Button, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(32, 32, 40)}):Play()
+            task.spawn(callback)
+        end)
+    end
+
+    -- TOGGLE
+    function TabMethods:AddToggle(toggleText, defaultState, callback)
+        defaultState = defaultState or false
+        callback = callback or function() end
+        local state = defaultState
+
+        local ToggleFrame = Instance.new("Frame")
+        ToggleFrame.Size = UDim2.new(1, 0, 0, 36)
+        ToggleFrame.BackgroundColor3 = Color3.fromRGB(32, 32, 40)
+        ToggleFrame.Parent = TabContent
+
+        local TCorner = Instance.new("UICorner")
+        TCorner.CornerRadius = UDim.new(0, 6)
+        TCorner.Parent = ToggleFrame
+
+        local TStroke = Instance.new("UIStroke")
+        TStroke.Color = Color3.fromRGB(45, 45, 55)
+        TStroke.Thickness = 1
+        TStroke.Parent = ToggleFrame
+
+        local TText = Instance.new("TextLabel")
+        TText.Size = UDim2.new(1, -60, 1, 0)
+        TText.Position = UDim2.new(0, 12, 0, 0)
+        TText.BackgroundTransparency = 1
+        TText.Text = toggleText
+        TText.TextColor3 = Color3.fromRGB(230, 230, 240)
+        TText.Font = Enum.Font.GothamMedium
+        TText.TextSize = 13
+        TText.TextXAlignment = Enum.TextXAlignment.Left
+        TText.Parent = ToggleFrame
+
+        local Switch = Instance.new("Frame")
+        Switch.Size = UDim2.new(0, 36, 0, 20)
+        Switch.Position = UDim2.new(1, -44, 0.5, -10)
+        Switch.BackgroundColor3 = state and Color3.fromRGB(0, 170, 127) or Color3.fromRGB(50, 50, 60)
+        Switch.Parent = ToggleFrame
+
+        local SCorner = Instance.new("UICorner")
+        SCorner.CornerRadius = UDim.new(1, 0)
+        SCorner.Parent = Switch
+
+        local Indicator = Instance.new("Frame")
+        Indicator.Size = UDim2.new(0, 14, 0, 14)
+        Indicator.Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+        Indicator.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        Indicator.Parent = Switch
+
+        local ICorner = Instance.new("UICorner")
+        ICorner.CornerRadius = UDim.new(1, 0)
+        ICorner.Parent = Indicator
+
+        local Clickable = Instance.new("TextButton")
+        Clickable.Size = UDim2.new(1, 0, 1, 0)
+        Clickable.BackgroundTransparency = 1
+        Clickable.Text = ""
+        Clickable.Parent = ToggleFrame
+
+        Clickable.MouseButton1Click:Connect(function()
+            state = not state
+            local switchColor = state and Color3.fromRGB(0, 170, 127) or Color3.fromRGB(50, 50, 60)
+            local indPos = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+
+            TweenService:Create(Switch, TweenInfo.new(0.2), {BackgroundColor3 = switchColor}):Play()
+            TweenService:Create(Indicator, TweenInfo.new(0.2), {Position = indPos}):Play()
+
+            task.spawn(callback, state)
+        end)
+    end
+
+    return TabMethods
+end
+
+-- EXEMPLE D'UTILISATION
+local TabGeneral = Library:AddTab("Général")
+local TabCombat = Library:AddTab("Combat")
+
+TabGeneral:AddSection("Mouvements")
+TabGeneral:AddToggle("Speed Hack", false, function(value)
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildOfClass("Humanoid") then
+        char:FindFirstChildOfClass("Humanoid").WalkSpeed = value and 50 or 16
+    end
+end)
+
+TabGeneral:AddButton("Reset Personnage", function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildOfClass("Humanoid") then
+        char:FindFirstChildOfClass("Humanoid").Health = 0
+    end
+end)
+
+TabCombat:AddSection("Aimbot")
+TabCombat:AddToggle("Activer Visée", false, function(value)
+    print("Aimbot:", value)
+end)
